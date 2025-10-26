@@ -1,0 +1,14 @@
+{
+  "name": "crowdfunding-dao-simple",
+  "version": "1.0.0",
+  "description": "Simple Crowdfunding DAO",
+  "main": "simple-dao-server.js",
+  "scripts": {
+    "start": "node simple-dao-server.js",
+    "dev": "node simple-dao-server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  }
+}

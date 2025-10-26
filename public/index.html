@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crowdfunding DAO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .container {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        input, textarea, button {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5a6fd8;
+        }
+
+        .campaigns-grid {
+            display: grid;
+            gap: 20px;
+            grid-column: 1 / -1;
+        }
+
+        .campaign-card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #48bb78;
+            transition: width 0.3s ease;
+        }
+
+        .campaign-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .campaign-actions button {
+            flex: 1;
+        }
+
+        .status-active { color: #48bb78; }
+        .status-successful { color: #4299e1; }
+        .status-failed { color: #f56565; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>🌐 Crowdfunding DAO</h1>
+            <p>Decentralized funding for community projects</p>
+        </div>
+
+        <div class="container">
+            <!-- Join DAO Section -->
+            <div class="card">
+                <h2>Join the DAO</h2>
+                <form id="joinForm">
+                    <div class="form-group">
+                        <input type="text" id="memberName" placeholder="Your Name" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="memberWallet" placeholder="Wallet Address" required>
+                    </div>
+                    <button type="submit">Join DAO</button>
+                </form>
+            </div>
+
+            <!-- Create Campaign Section -->
+            <div class="card">
+                <h2>Create Campaign</h2>
+                <form id="campaignForm">
+                    <div class="form-group">
+                        <input type="text" id="campaignTitle" placeholder="Campaign Title" required>
+                    </div>
+                    <div class="form-group">
+                        <textarea id="campaignDescription" placeholder="Description" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <input type="number" id="campaignGoal" placeholder="Goal Amount (ETH)" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="campaignCreator" placeholder="Your Wallet" required>
+                    </div>
+                    <button type="submit">Create Campaign</button>
+                </form>
+            </div>
+
+            <!-- Campaigns Display -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h2>Active Campaigns</h2>
+                <div id="campaignsList" class="campaigns-grid">
+                    <!-- Campaigns will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Members Display -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h2>DAO Members</h2>
+                <div id="membersList">
+                    <!-- Members will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API base URL
+        const API_BASE = '/api';
+
+        // DOM elements
+        const joinForm = document.getElementById('joinForm');
+        const campaignForm = document.getElementById('campaignForm');
+        const campaignsList = document.getElementById('campaignsList');
+        const membersList = document.getElementById('membersList');
+
+        // Load initial data
+        loadCampaigns();
+        loadMembers();
+
+        // Join DAO form handler
+        joinForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const memberData = {
+                name: document.getElementById('memberName').value,
+                walletAddress: document.getElementById('memberWallet').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/members`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(memberData)
+                });
+
+                if (response.ok) {
+                    alert('Successfully joined DAO!');
+                    joinForm.reset();
+                    loadMembers();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error joining DAO: ' + error.message);
+            }
+        });
+
+        // Create campaign form handler
+        campaignForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const campaignData = {
+                title: document.getElementById('campaignTitle').value,
+                description: document.getElementById('campaignDescription').value,
+                goalAmount: document.getElementById('campaignGoal').value,
+                creator: document.getElementById('campaignCreator').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/campaigns`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(campaignData)
+                });
+
+                if (response.ok) {
+                    alert('Campaign created successfully!');
+                    campaignForm.reset();
+                    loadCampaigns();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error creating campaign: ' + error.message);
+            }
+        });
+
+        // Load campaigns
+        async function loadCampaigns() {
+            try {
+                const response = await fetch(`${API_BASE}/campaigns`);
+                const campaigns = await response.json();
+                
+                campaignsList.innerHTML = campaigns.map(campaign => `
+                    <div class="campaign-card">
+                        <h3>${campaign.title}</h3>
+                        <p>${campaign.description}</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${Math.min((campaign.currentAmount / campaign.goalAmount) * 100, 100)}%"></div>
+                        </div>
+                        <p>Raised: ${campaign.currentAmount} / ${campaign.goalAmount} ETH</p>
+                        <p>Status: <span class="status-${campaign.status}">${campaign.status}</span></p>
+                        <p>Votes: ${campaign.votingResults.yesVotes} 👍 / ${campaign.votingResults.noVotes} 👎</p>
+                        <div class="campaign-actions">
+                            <button onclick="donate(${campaign.id})">Donate 1 ETH</button>
+                            <button onclick="vote(${campaign.id}, true)">Vote 👍</button>
+                            <button onclick="vote(${campaign.id}, false)">Vote 👎</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading campaigns:', error);
+            }
+        }
+
+        // Load members
+        async function loadMembers() {
+            try {
+                const response = await fetch(`${API_BASE}/members`);
+                const members = await response.json();
+                
+                membersList.innerHTML = members.map(member => `
+                    <div style="background: #f8fafc; padding: 10px; margin: 5px 0; border-radius: 5px;">
+                        <strong>${member.name}</strong><br>
+                        <small>${member.walletAddress}</small>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading members:', error);
+            }
+        }
+
+        // Donate function
+        async function donate(campaignId) {
+            const donorAddress = prompt('Enter your wallet address:');
+            if (!donorAddress) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/campaigns/${campaignId}/donate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        donorAddress,
+                        amount: 1
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Donation successful!');
+                    loadCampaigns();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error donating: ' + error.message);
+            }
+        }
+
+        // Vote function
+        async function vote(campaignId, support) {
+            const voterAddress = prompt('Enter your wallet address:');
+            if (!voterAddress) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/campaigns/${campaignId}/vote`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        voterAddress,
+                        support
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Vote recorded!');
+                    loadCampaigns();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error voting: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
